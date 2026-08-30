@@ -68,3 +68,14 @@
     box-shadow: none;
   }
 }
+
+/* Global cursor pointer for interactive elements */
+button,
+a,
+select,
+option,
+[role="button"],
+input[type="submit"],
+input[type="button"] {
+  cursor: pointer;
+}

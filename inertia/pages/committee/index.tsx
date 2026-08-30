@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Form } from '@adonisjs/inertia/react'
-import { Plus, CheckCircle2, Circle, Clock, PlusCircle, Award } from 'lucide-react'
+import { Plus, CheckCircle2, Circle, Clock, PlusCircle, Award, Calendar } from 'lucide-react'
+import { useCommitteeBoard } from '../../hooks/use_committee_board'
 
 type Member = {
   id: number
@@ -16,6 +17,8 @@ type Task = {
   status: any
   assignedTo: number | null
   assignee?: Member | null
+  startDate?: any
+  dueDate?: any
 }
 
 type KanbanData = {
@@ -36,13 +39,22 @@ export default function CommitteeIndex({
   kanban,
   user,
 }: CommitteeIndexProps) {
-  const [isAddMemberOpen, setIsAddMemberOpen] = useState(false)
-  const [isAddTaskOpen, setIsAddTaskOpen] = useState(false)
-
-  // Calculate live progress
-  const totalTasks = kanban.todo.length + kanban.in_progress.length + kanban.done.length
-  const doneTasks = kanban.done.length
-  const progressPercent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0
+  const {
+    isAddMemberOpen,
+    setIsAddMemberOpen,
+    isAddTaskOpen,
+    setIsAddTaskOpen,
+    localKanban,
+    draggedOverColumn,
+    setDraggedOverColumn,
+    activeInputColumn,
+    setActiveInputColumn,
+    newTitle,
+    setNewTitle,
+    progressPercent,
+    handleMoveTask,
+    handleInlineCreateTask,
+  } = useCommitteeBoard({ initialKanban: kanban })
 
   return (
     <div className="space-y-8 animate-fade-in">
@@ -200,6 +212,30 @@ export default function CommitteeIndex({
                       </select>
                     </div>
 
+                    <div>
+                      <label htmlFor="startDate" className="block text-[10px] font-bold uppercase tracking-wider text-secondary mb-2">
+                        Tanggal Mulai (Opsional)
+                      </label>
+                      <input
+                        type="date"
+                        name="startDate"
+                        id="startDate"
+                        className="w-full px-3 py-2 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-xs font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary text-on-surface"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="dueDate" className="block text-[10px] font-bold uppercase tracking-wider text-secondary mb-2">
+                        Tanggal Selesai (Opsional)
+                      </label>
+                      <input
+                        type="date"
+                        name="dueDate"
+                        id="dueDate"
+                        className="w-full px-3 py-2 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-xs font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary text-on-surface"
+                      />
+                    </div>
+
                     <div className="md:col-span-2">
                       <label htmlFor="description" className="block text-[10px] font-bold uppercase tracking-wider text-secondary mb-2">
                         Rincian / Deskripsi Tugas
@@ -257,7 +293,6 @@ export default function CommitteeIndex({
                       <p className="text-xs font-bold text-on-surface truncate">{member.name}</p>
                       <p className="text-[10px] text-secondary font-bold uppercase tracking-tight">{member.role}</p>
                     </div>
-                    {/* Hapus panitia tidak didukung oleh rute backend */}
                   </div>
                 ))
               ) : (
@@ -289,71 +324,293 @@ export default function CommitteeIndex({
         {/* Right Side: Kanban Columns (Span 9) */}
         <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Column: To Do */}
-          <div className="bg-white border border-[#e2e2e2] p-4 rounded-xl shadow-[0_12px_24px_rgba(0,0,0,0.04)] space-y-4">
+          <div
+            onDragOver={(e) => user && e.preventDefault()}
+            onDragEnter={() => user && setDraggedOverColumn('todo')}
+            onDragLeave={() => user && setDraggedOverColumn(null)}
+            onDrop={(e) => {
+              if (user) {
+                setDraggedOverColumn(null)
+                const taskId = e.dataTransfer.getData('text/plain')
+                if (taskId) handleMoveTask(Number(taskId), 'todo')
+              }
+            }}
+            className={`p-4 rounded-xl shadow-[0_12px_24px_rgba(0,0,0,0.04)] space-y-4 border transition-all duration-300 ${
+              draggedOverColumn === 'todo'
+                ? 'border-primary ring-2 ring-primary/10 bg-primary/5'
+                : 'bg-white border-[#e2e2e2]'
+            }`}
+          >
             <div className="flex justify-between items-center px-1 border-b border-surface-container pb-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-secondary">
                 <Circle className="w-3.5 h-3.5 text-secondary opacity-65" /> Belum Mulai
               </span>
-              <span className="text-[10px] font-bold text-secondary bg-surface-container px-2 py-0.5 rounded-full">
-                {kanban.todo.length}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold text-secondary bg-surface-container px-2 py-0.5 rounded-full">
+                  {localKanban.todo.length}
+                </span>
+                {user && (
+                  <button
+                    onClick={() => {
+                      setActiveInputColumn(activeInputColumn === 'todo' ? null : 'todo')
+                      setNewTitle('')
+                    }}
+                    className="p-1 hover:bg-surface-container rounded-full text-secondary hover:text-primary transition-all"
+                    title="Tambah Tugas"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="space-y-3 min-h-[300px]">
-              {kanban.todo.map((task) => (
-                <TaskCard key={task.id} task={task} members={members} user={user} />
-              ))}
-              {kanban.todo.length === 0 && (
-                <p className="text-[10px] text-center text-secondary py-8 font-semibold italic bg-surface-container-low rounded-lg border border-dashed border-[#e2e2e2]">
-                  Tidak ada tugas
-                </p>
+            <div className="space-y-3 min-h-[300px] flex flex-col pt-2">
+              {user && activeInputColumn === 'todo' && (
+                <div className="bg-white border border-primary p-3 rounded-lg shadow-sm space-y-2 mb-2 animate-fade-in">
+                  <textarea
+                    autoFocus
+                    placeholder="Tulis judul tugas..."
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault()
+                        handleInlineCreateTask('todo')
+                      }
+                    }}
+                    rows={2}
+                    className="w-full px-2 py-1.5 border border-[#e2e2e2] rounded text-xs font-semibold bg-surface-container-low text-on-surface outline-none focus:bg-white resize-none"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleInlineCreateTask('todo')}
+                      className="bg-primary text-white text-[10px] font-bold px-3 py-1.5 rounded hover:opacity-95 transition-all shadow-sm"
+                    >
+                      Tambah
+                    </button>
+                    <button
+                      onClick={() => {
+                        setActiveInputColumn(null)
+                        setNewTitle('')
+                      }}
+                      className="text-secondary hover:text-on-surface text-[10px] font-bold px-2 py-1.5 rounded transition-all"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
               )}
+
+              <div className="space-y-3 flex-grow">
+                {localKanban.todo.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    members={members}
+                    user={user}
+                    onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id.toString())}
+                  />
+                ))}
+                {localKanban.todo.length === 0 && (
+                  <p className="text-[10px] text-center text-secondary py-8 font-semibold italic bg-surface-container-low rounded-lg border border-dashed border-[#e2e2e2]">
+                    Tidak ada tugas
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
           {/* Column: In Progress */}
-          <div className="bg-white border border-[#e2e2e2] p-4 rounded-xl shadow-[0_12px_24px_rgba(0,0,0,0.04)] space-y-4">
+          <div
+            onDragOver={(e) => user && e.preventDefault()}
+            onDragEnter={() => user && setDraggedOverColumn('in_progress')}
+            onDragLeave={() => user && setDraggedOverColumn(null)}
+            onDrop={(e) => {
+              if (user) {
+                setDraggedOverColumn(null)
+                const taskId = e.dataTransfer.getData('text/plain')
+                if (taskId) handleMoveTask(Number(taskId), 'in_progress')
+              }
+            }}
+            className={`p-4 rounded-xl shadow-[0_12px_24px_rgba(0,0,0,0.04)] space-y-4 border transition-all duration-300 ${
+              draggedOverColumn === 'in_progress'
+                ? 'border-primary ring-2 ring-primary/10 bg-primary/5'
+                : 'bg-white border-[#e2e2e2]'
+            }`}
+          >
             <div className="flex justify-between items-center px-1 border-b border-surface-container pb-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
                 <Clock className="w-3.5 h-3.5 text-primary" /> Sedang Proses
               </span>
-              <span className="text-[10px] font-bold text-primary bg-primary-fixed px-2 py-0.5 rounded-full">
-                {kanban.in_progress.length}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold text-primary bg-primary-fixed px-2 py-0.5 rounded-full">
+                  {localKanban.in_progress.length}
+                </span>
+                {user && (
+                  <button
+                    onClick={() => {
+                      setActiveInputColumn(activeInputColumn === 'in_progress' ? null : 'in_progress')
+                      setNewTitle('')
+                    }}
+                    className="p-1 hover:bg-surface-container rounded-full text-secondary hover:text-primary transition-all"
+                    title="Tambah Tugas"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="space-y-3 min-h-[300px]">
-              {kanban.in_progress.map((task) => (
-                <TaskCard key={task.id} task={task} members={members} user={user} />
-              ))}
-              {kanban.in_progress.length === 0 && (
-                <p className="text-[10px] text-center text-secondary py-8 font-semibold italic bg-surface-container-low rounded-lg border border-dashed border-[#e2e2e2]">
-                  Tidak ada tugas
-                </p>
+            <div className="space-y-3 min-h-[300px] flex flex-col pt-2">
+              {user && activeInputColumn === 'in_progress' && (
+                <div className="bg-white border border-primary p-3 rounded-lg shadow-sm space-y-2 mb-2 animate-fade-in">
+                  <textarea
+                    autoFocus
+                    placeholder="Tulis judul tugas..."
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault()
+                        handleInlineCreateTask('in_progress')
+                      }
+                    }}
+                    rows={2}
+                    className="w-full px-2 py-1.5 border border-[#e2e2e2] rounded text-xs font-semibold bg-surface-container-low text-on-surface outline-none focus:bg-white resize-none"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleInlineCreateTask('in_progress')}
+                      className="bg-primary text-white text-[10px] font-bold px-3 py-1.5 rounded hover:opacity-95 transition-all shadow-sm"
+                    >
+                      Tambah
+                    </button>
+                    <button
+                      onClick={() => {
+                        setActiveInputColumn(null)
+                        setNewTitle('')
+                      }}
+                      className="text-secondary hover:text-on-surface text-[10px] font-bold px-2 py-1.5 rounded transition-all"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
               )}
+
+              <div className="space-y-3 flex-grow">
+                {localKanban.in_progress.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    members={members}
+                    user={user}
+                    onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id.toString())}
+                  />
+                ))}
+                {localKanban.in_progress.length === 0 && (
+                  <p className="text-[10px] text-center text-secondary py-8 font-semibold italic bg-surface-container-low rounded-lg border border-dashed border-[#e2e2e2]">
+                    Tidak ada tugas
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
           {/* Column: Done */}
-          <div className="bg-white border border-[#e2e2e2] p-4 rounded-xl shadow-[0_12px_24px_rgba(0,0,0,0.04)] space-y-4">
+          <div
+            onDragOver={(e) => user && e.preventDefault()}
+            onDragEnter={() => user && setDraggedOverColumn('done')}
+            onDragLeave={() => user && setDraggedOverColumn(null)}
+            onDrop={(e) => {
+              if (user) {
+                setDraggedOverColumn(null)
+                const taskId = e.dataTransfer.getData('text/plain')
+                if (taskId) handleMoveTask(Number(taskId), 'done')
+              }
+            }}
+            className={`p-4 rounded-xl shadow-[0_12px_24px_rgba(0,0,0,0.04)] space-y-4 border transition-all duration-300 ${
+              draggedOverColumn === 'done'
+                ? 'border-primary ring-2 ring-primary/10 bg-primary/5'
+                : 'bg-white border-[#e2e2e2]'
+            }`}
+          >
             <div className="flex justify-between items-center px-1 border-b border-surface-container pb-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Selesai
               </span>
-              <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                {kanban.done.length}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                  {localKanban.done.length}
+                </span>
+                {user && (
+                  <button
+                    onClick={() => {
+                      setActiveInputColumn(activeInputColumn === 'done' ? null : 'done')
+                      setNewTitle('')
+                    }}
+                    className="p-1 hover:bg-surface-container rounded-full text-secondary hover:text-primary transition-all"
+                    title="Tambah Tugas"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="space-y-3 min-h-[300px]">
-              {kanban.done.map((task) => (
-                <TaskCard key={task.id} task={task} members={members} user={user} />
-              ))}
-              {kanban.done.length === 0 && (
-                <p className="text-[10px] text-center text-secondary py-8 font-semibold italic bg-surface-container-low rounded-lg border border-dashed border-[#e2e2e2]">
-                  Belum ada tugas selesai
-                </p>
+            <div className="space-y-3 min-h-[300px] flex flex-col pt-2">
+              {user && activeInputColumn === 'done' && (
+                <div className="bg-white border border-primary p-3 rounded-lg shadow-sm space-y-2 mb-2 animate-fade-in">
+                  <textarea
+                    autoFocus
+                    placeholder="Tulis judul tugas..."
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault()
+                        handleInlineCreateTask('done')
+                      }
+                    }}
+                    rows={2}
+                    className="w-full px-2 py-1.5 border border-[#e2e2e2] rounded text-xs font-semibold bg-surface-container-low text-on-surface outline-none focus:bg-white resize-none"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleInlineCreateTask('done')}
+                      className="bg-primary text-white text-[10px] font-bold px-3 py-1.5 rounded hover:opacity-95 transition-all shadow-sm"
+                    >
+                      Tambah
+                    </button>
+                    <button
+                      onClick={() => {
+                        setActiveInputColumn(null)
+                        setNewTitle('')
+                      }}
+                      className="text-secondary hover:text-on-surface text-[10px] font-bold px-2 py-1.5 rounded transition-all"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
               )}
+
+              <div className="space-y-3 flex-grow">
+                {localKanban.done.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    members={members}
+                    user={user}
+                    onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id.toString())}
+                  />
+                ))}
+                {localKanban.done.length === 0 && (
+                  <p className="text-[10px] text-center text-secondary py-8 font-semibold italic bg-surface-container-low rounded-lg border border-dashed border-[#e2e2e2]">
+                    Belum ada tugas selesai
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -362,12 +619,48 @@ export default function CommitteeIndex({
   )
 }
 
+const formatDate = (dateString: string | null | undefined) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  if (isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+  }).format(date)
+}
+
+const toDateInputValue = (dateString: string | null | undefined) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  if (isNaN(date.getTime())) return ''
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 /* Subcomponent for Task Card */
-function TaskCard({ task, members, user }: { task: Task; members: Member[]; user: any }) {
-  const [isAssignOpen, setIsAssignOpen] = useState(false)
+function TaskCard({
+  task,
+  members,
+  user,
+  onDragStart,
+}: {
+  task: Task
+  members: Member[]
+  user: any
+  onDragStart: (e: React.DragEvent) => void
+}) {
+  const [isEditOpen, setIsEditOpen] = useState(false)
 
   return (
-    <div className="bg-white p-4 rounded-lg border border-[#e2e2e2] hover:border-outline transition-all duration-300 shadow-sm space-y-3 group relative">
+    <div
+      draggable={user ? true : false}
+      onDragStart={user ? onDragStart : undefined}
+      className={`bg-white p-4 rounded-lg border border-[#e2e2e2] hover:border-outline transition-all duration-300 shadow-sm space-y-3 group relative ${
+        user ? 'cursor-grab active:cursor-grabbing' : ''
+      }`}
+    >
       <div className="space-y-1">
         <h4 className="text-xs font-bold text-on-surface leading-snug break-words">
           {task.title}
@@ -393,7 +686,7 @@ function TaskCard({ task, members, user }: { task: Task; members: Member[]; user
 
           {user && (
             <button
-              onClick={() => setIsAssignOpen(!isAssignOpen)}
+              onClick={() => setIsEditOpen(!isEditOpen)}
               className="text-[9px] font-bold text-secondary hover:text-primary no-print"
             >
               Ubah
@@ -401,34 +694,86 @@ function TaskCard({ task, members, user }: { task: Task; members: Member[]; user
           )}
         </div>
 
-        {/* Change Assignee Dropdown (Admin/User only) */}
-        {user && isAssignOpen && (
+        {/* Date details */}
+        {(task.startDate || task.dueDate) && (
+          <div className="flex items-center gap-1.5 text-[9px] text-secondary font-bold">
+            <Calendar className="w-3.5 h-3.5 text-primary opacity-85 shrink-0" />
+            <span>
+              {task.startDate ? formatDate(task.startDate) : 'N/A'}
+              {' - '}
+              {task.dueDate ? formatDate(task.dueDate) : 'N/A'}
+            </span>
+          </div>
+        )}
+
+        {/* Change Assignee and Date Dropdown (Admin/User only) */}
+        {user && isEditOpen && (
           <Form
             route="committee.update_task"
             routeParams={{ id: task.id }}
-            onSuccess={() => setIsAssignOpen(false)}
-            className="flex gap-1 mt-1 no-print"
+            onSuccess={() => setIsEditOpen(false)}
+            className="space-y-2 mt-1 no-print p-2 bg-surface-container-low rounded border border-[#e2e2e2]"
           >
             {({ processing }) => (
-              <>
-                <select
-                  name="assignedTo"
-                  defaultValue={task.assignedTo || ''}
-                  className="flex-grow px-2 py-1 bg-surface-container-low border border-[#e2e2e2] rounded text-[10px] font-semibold outline-none focus:bg-white text-on-surface"
-                >
-                  <option value="">Lepas Tugas</option>
-                  {members.map((m) => (
-                    <option key={m.id} value={m.id}>{m.name}</option>
-                  ))}
-                </select>
-                <button
-                  type="submit"
-                  disabled={processing}
-                  className="px-2 py-1 rounded bg-on-surface text-white text-[9px] font-bold disabled:opacity-55"
-                >
-                  Set
-                </button>
-              </>
+              <div className="space-y-2">
+                <div>
+                  <label className="block text-[8px] font-bold uppercase tracking-wider text-secondary mb-1">
+                    Assignee
+                  </label>
+                  <select
+                    name="assignedTo"
+                    defaultValue={task.assignedTo || ''}
+                    className="w-full px-2 py-1 bg-white border border-[#e2e2e2] rounded text-[10px] font-semibold outline-none text-on-surface"
+                  >
+                    <option value="">Lepas Tugas</option>
+                    {members.map((m) => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[8px] font-bold uppercase tracking-wider text-secondary mb-1">
+                      Mulai
+                    </label>
+                    <input
+                      type="date"
+                      name="startDate"
+                      defaultValue={task.startDate ? toDateInputValue(task.startDate) : ''}
+                      className="w-full px-2 py-1 bg-white border border-[#e2e2e2] rounded text-[10px] font-semibold outline-none text-on-surface"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[8px] font-bold uppercase tracking-wider text-secondary mb-1">
+                      Selesai
+                    </label>
+                    <input
+                      type="date"
+                      name="dueDate"
+                      defaultValue={task.dueDate ? toDateInputValue(task.dueDate) : ''}
+                      className="w-full px-2 py-1 bg-white border border-[#e2e2e2] rounded text-[10px] font-semibold outline-none text-on-surface"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditOpen(false)}
+                    className="px-2 py-1 rounded border border-[#e2e2e2] text-secondary text-[9px] font-bold hover:bg-white"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={processing}
+                    className="px-2 py-1 rounded bg-primary text-white text-[9px] font-bold disabled:opacity-55"
+                  >
+                    Simpan
+                  </button>
+                </div>
+              </div>
             )}
           </Form>
         )}

@@ -160,7 +160,7 @@ export class SocialInspirationSchema extends BaseModel {
 }
 
 export class TaskSchema extends BaseModel {
-  static $columns = ['assignedTo', 'createdAt', 'description', 'id', 'status', 'title', 'updatedAt'] as const
+  static $columns = ['assignedTo', 'createdAt', 'description', 'dueDate', 'id', 'startDate', 'status', 'title', 'updatedAt'] as const
   $columns = TaskSchema.$columns
   @column()
   declare assignedTo: number | null
@@ -168,8 +168,12 @@ export class TaskSchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare description: string | null
+  @column.date()
+  declare dueDate: DateTime | null
   @column({ isPrimary: true })
   declare id: number
+  @column.date()
+  declare startDate: DateTime | null
   @column()
   declare status: string
   @column()

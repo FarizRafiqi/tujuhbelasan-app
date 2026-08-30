@@ -1,5 +1,4 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
-import hash from '@adonisjs/core/services/hash'
 import { DateTime } from 'luxon'
 
 import User from '#models/user'
@@ -12,11 +11,20 @@ import SocialInspiration from '#models/social_inspiration'
 
 export default class extends BaseSeeder {
   async run() {
+    // Clean up existing records first in correct order (tasks first to prevent foreign key errors)
+    await Task.query().delete()
+    await CommitteeMember.query().delete()
+    await User.query().delete()
+    await Competition.query().delete()
+    await Budget.query().delete()
+    await TimelineEvent.query().delete()
+    await SocialInspiration.query().delete()
+
     // 1. Seed default user admin
     await User.create({
       fullName: 'Admin Panitia',
       email: 'admin@tujuhbelasan.com',
-      password: await hash.make('password'),
+      password: 'password',
     })
 
     // 2. Seed committee members

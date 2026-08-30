@@ -73,8 +73,8 @@ router.get('bracket/:id', [controllers.Brackets, 'show']).as('bracket.show')
 // 2. Auth Routes (Signup & Login)
 router
   .group(() => {
-    router.get('signup', [controllers.NewAccount, 'create']).as('new_account.create')
-    router.post('signup', [controllers.NewAccount, 'store']).as('new_account.store')
+    router.get('signup', [controllers.Register, 'create']).as('new_account.create')
+    router.post('signup', [controllers.Register, 'store']).as('new_account.store')
 
     router.get('login', [controllers.Session, 'create']).as('session.create')
     router.post('login', [controllers.Session, 'store']).as('session.store')
@@ -117,5 +117,10 @@ router
     router.post('ai/recommend-games', [controllers.Ais, 'recommendGames']).as('ai.recommend_games')
     router.post('ai/recommend-decor', [controllers.Ais, 'recommendDecor']).as('ai.recommend_decor')
     router.post('ai/inspiration', [controllers.Ais, 'storeInspiration']).as('ai.store_inspiration')
+
+    // Modul Pengaturan
+    router.get('settings', async ({ inertia }) => {
+      return inertia.render('settings/index', {})
+    }).as('settings.index')
   })
   .use(middleware.auth())

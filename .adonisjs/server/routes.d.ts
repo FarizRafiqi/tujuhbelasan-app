@@ -35,6 +35,7 @@ export type ScannedRoutes = {
     'ai.recommend_games': { paramsTuple?: []; params?: {} }
     'ai.recommend_decor': { paramsTuple?: []; params?: {} }
     'ai.store_inspiration': { paramsTuple?: []; params?: {} }
+    'settings.index': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'landing': { paramsTuple?: []; params?: {} }
@@ -50,6 +51,7 @@ export type ScannedRoutes = {
     'proposal.index': { paramsTuple?: []; params?: {} }
     'proposal.export_docx': { paramsTuple?: []; params?: {} }
     'ai.index': { paramsTuple?: []; params?: {} }
+    'settings.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'landing': { paramsTuple?: []; params?: {} }
@@ -65,6 +67,7 @@ export type ScannedRoutes = {
     'proposal.index': { paramsTuple?: []; params?: {} }
     'proposal.export_docx': { paramsTuple?: []; params?: {} }
     'ai.index': { paramsTuple?: []; params?: {} }
+    'settings.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'competitions.store_participant': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

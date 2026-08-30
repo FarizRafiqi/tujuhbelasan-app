@@ -49,4 +49,7 @@ export interface ApiDefinition {
     recommendDecor: typeof routes['ai.recommend_decor']
     storeInspiration: typeof routes['ai.store_inspiration']
   }
+  settings: {
+    index: typeof routes['settings.index']
+  }
 }

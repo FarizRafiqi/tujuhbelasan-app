@@ -9,7 +9,7 @@ export default class extends BaseSchema {
       table.string('name').notNullable()
       table.text('description').nullable()
       table.integer('max_participants').nullable()
-      table.string('category_age').notNullable() // Anak-anak, Remaja, Dewasa, Semua Umur
+      table.integer('category_id').unsigned().references('id').inTable('categories').notNullable()
       table.string('type').notNullable().defaultTo('individual') // individual, team
       table.text('rules').nullable()
       table.string('system').notNullable().defaultTo('single_elimination') // single_elimination, round_robin

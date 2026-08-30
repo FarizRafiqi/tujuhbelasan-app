@@ -16,6 +16,8 @@ export default class extends BaseSchema {
         .inTable('committee_members')
         .onDelete('SET NULL')
         .nullable()
+      table.date('start_date').nullable()
+      table.date('due_date').nullable()
 
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').nullable()

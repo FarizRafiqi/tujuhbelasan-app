@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { DateTime } from 'luxon'
 import CommitteeMember from '#models/committee_member'
 import Task from '#models/task'
 
@@ -40,7 +41,7 @@ export default class CommitteesController {
   }
 
   async storeTask({ request, response, session }: HttpContext) {
-    const data = request.only(['title', 'description', 'assignedTo', 'status'])
+    const data = request.only(['title', 'description', 'assignedTo', 'status', 'startDate', 'dueDate'])
 
     if (!data.title) {
       session.flash('error', 'Judul Tugas wajib diisi!')
@@ -52,6 +53,8 @@ export default class CommitteesController {
       description: data.description || null,
       assignedTo: data.assignedTo ? Number(data.assignedTo) : null,
       status: data.status || 'todo',
+      startDate: data.startDate ? DateTime.fromISO(data.startDate) : null,
+      dueDate: data.dueDate ? DateTime.fromISO(data.dueDate) : null,
     })
 
     session.flash('success', 'Tugas baru berhasil ditambahkan!')
@@ -60,7 +63,7 @@ export default class CommitteesController {
 
   async updateTask({ params, request, response, session }: HttpContext) {
     const task = await Task.findOrFail(params.id)
-    const data = request.only(['status', 'assignedTo', 'title', 'description'])
+    const data = request.only(['status', 'assignedTo', 'title', 'description', 'startDate', 'dueDate'])
 
     if (data.status) {
       task.status = data.status
@@ -73,6 +76,12 @@ export default class CommitteesController {
     }
     if (data.description !== undefined) {
       task.description = data.description
+    }
+    if (data.startDate !== undefined) {
+      task.startDate = data.startDate ? DateTime.fromISO(data.startDate) : null
+    }
+    if (data.dueDate !== undefined) {
+      task.dueDate = data.dueDate ? DateTime.fromISO(data.dueDate) : null
     }
 
     await task.save()

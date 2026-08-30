@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Form } from '@adonisjs/inertia/react'
+import Modal from '../../components/modal'
 import { Plus, Users, Trash2, HelpCircle, Search } from 'lucide-react'
 
 type Competition = {
@@ -76,140 +77,139 @@ export default function CompetitionsIndex({ competitions, user }: CompetitionsIn
 
       {/* Add Competition Form (Panitia only) */}
       {user && isAddOpen && (
-        <div className="bg-white border border-[#e2e2e2] rounded-xl p-6 sm:p-8 shadow-[0_12px_24px_rgba(0,0,0,0.04)] relative overflow-hidden transition-all duration-300">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-primary"></div>
-          <h2 className="text-lg font-serif font-bold text-on-surface mb-6 flex items-center gap-2">
-            🏆 Form Tambah Lomba Baru
-          </h2>
-
-          <Form route="competitions.store" onSuccess={() => setIsAddOpen(false)}>
-            {({ errors, processing }) => (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Name */}
-                <div>
-                  <label htmlFor="name" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
-                    Nama Lomba
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    id="name"
-                    required
-                    placeholder="misal: Tarik Tambang"
-                    className="w-full px-4 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-sm font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary focus:border-primary transition-all text-on-surface"
-                  />
-                  {errors.name && <p className="text-xs text-red-600 font-medium mt-1.5">⚠️ {errors.name}</p>}
-                </div>
-
-                {/* Category Age */}
-                <div>
-                  <label htmlFor="categoryAge" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
-                    Kategori Usia
-                  </label>
-                  <input
-                    type="text"
-                    name="categoryAge"
-                    id="categoryAge"
-                    required
-                    placeholder="misal: Anak-anak, Dewasa, Umum"
-                    className="w-full px-4 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-sm font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary focus:border-primary transition-all text-on-surface"
-                  />
-                  {errors.categoryAge && <p className="text-xs text-red-600 font-medium mt-1.5">⚠️ {errors.categoryAge}</p>}
-                </div>
-
-                {/* Type Lomba */}
-                <div>
-                  <label htmlFor="type" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
-                    Tipe Perlombaan
-                  </label>
-                  <select
-                    name="type"
-                    id="type"
-                    className="w-full px-4 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-sm font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary focus:border-primary transition-all text-on-surface"
-                  >
-                    <option value="individual">Individu (Tunggal)</option>
-                    <option value="team">Kelompok (Tim)</option>
-                  </select>
-                </div>
-
-                {/* System Lomba */}
-                <div>
-                  <label htmlFor="system" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
-                    Sistem Pertandingan
-                  </label>
-                  <select
-                    name="system"
-                    id="system"
-                    className="w-full px-4 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-sm font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary focus:border-primary transition-all text-on-surface"
-                  >
-                    <option value="single_elimination">Sistem Gugur (Single Elimination)</option>
-                    <option value="round_robin">Setengah Kompetisi (Round Robin / Klasemen)</option>
-                  </select>
-                </div>
-
-                {/* Max Participants */}
-                <div>
-                  <label htmlFor="maxParticipants" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
-                    Maksimal Peserta (Opsional)
-                  </label>
-                  <input
-                    type="number"
-                    name="maxParticipants"
-                    id="maxParticipants"
-                    placeholder="Batas kuota peserta, misal: 16"
-                    className="w-full px-4 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-sm font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary focus:border-primary transition-all text-on-surface"
-                  />
-                </div>
-
-                {/* Description */}
-                <div>
-                  <label htmlFor="description" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
-                    Deskripsi Singkat
-                  </label>
-                  <input
-                    type="text"
-                    name="description"
-                    id="description"
-                    placeholder="Deskripsi singkat mengenai perlombaan"
-                    className="w-full px-4 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-sm font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary focus:border-primary transition-all text-on-surface"
-                  />
-                </div>
-
-                {/* Rules */}
-                <div className="md:col-span-2">
-                  <label htmlFor="rules" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
-                    Aturan & Regulasi Lomba
-                  </label>
-                  <textarea
-                    name="rules"
-                    id="rules"
-                    rows={3}
-                    placeholder="1. Setiap perwakilan membawa alat sendiri&#10;2. Keputusan juri mutlak..."
-                    className="w-full px-4 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-sm font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary focus:border-primary transition-all text-on-surface"
-                  ></textarea>
-                </div>
-
-                <div className="md:col-span-2 flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsAddOpen(false)}
-                    className="px-5 py-2.5 rounded-lg border border-[#e2e2e2] text-secondary hover:bg-surface-container font-bold text-sm transition-all"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={processing}
-                    className="px-6 py-2.5 rounded-lg text-white bg-primary hover:opacity-90 font-bold text-sm transition-all disabled:opacity-55"
-                  >
-                    {processing ? 'Menyimpan...' : 'Simpan Lomba'}
-                  </button>
-                </div>
-              </div>
-            )}
-          </Form>
+  <Modal
+    isOpen={isAddOpen}
+    onClose={() => setIsAddOpen(false)}
+    title="✨ Form Tambah Lomba Baru"
+    size="md"
+  >
+    <Form route="competitions.store" onSuccess={() => setIsAddOpen(false)}>
+      {({ errors, processing }) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {/* Name */}
+          <div>
+            <label htmlFor="name" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
+              Nama Lomba
+            </label>
+            <input
+              type="text"
+              name="name"
+              id="name"
+              required
+              placeholder="Nama Lomba"
+              className="w-full px-3 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-xs font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary text-on-surface"
+            />
+            {errors.name && <p className="text-[10px] text-red-600 mt-1">⚠️ {errors.name}</p>}
+          </div>
+          {/* Category Age */}
+          <div>
+            <label htmlFor="categoryAge" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
+              Kategori Usia
+            </label>
+            <input
+              type="text"
+              name="categoryAge"
+              id="categoryAge"
+              required
+              placeholder="misal: Anak-anak, Dewasa, Umum"
+              className="w-full px-3 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-xs font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary text-on-surface"
+            />
+            {errors.categoryAge && <p className="text-xs text-red-600 font-medium mt-1.5">⚠️ {errors.categoryAge}</p>}
+          </div>
+          {/* Type Lomba */}
+          <div>
+            <label htmlFor="type" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
+              Tipe Perlombaan
+            </label>
+            <select
+              name="type"
+              id="type"
+              className="w-full px-3 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-xs font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary text-on-surface"
+            >
+              <option value="individual">Individu (Tunggal)</option>
+              <option value="team">Kelompok (Tim)</option>
+            </select>
+            {errors.type && <p className="text-xs text-red-600 font-medium mt-1.5">⚠️ {errors.type}</p>}
+          </div>
+          {/* System Lomba */}
+          <div>
+            <label htmlFor="system" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
+              Sistem Pertandingan
+            </label>
+            <select
+              name="system"
+              id="system"
+              className="w-full px-3 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-xs font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary text-on-surface"
+            >
+              <option value="single_elimination">Sistem Gugur (Single Elimination)</option>
+              <option value="round_robin">Setengah Kompetisi (Round Robin / Klasemen)</option>
+            </select>
+            {errors.system && <p className="text-xs text-red-600 font-medium mt-1.5">⚠️ {errors.system}</p>}
+          </div>
+          {/* Max Participants */}
+          <div>
+            <label htmlFor="maxParticipants" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
+              Maksimal Peserta (Opsional)
+            </label>
+            <input
+              type="number"
+              name="maxParticipants"
+              id="maxParticipants"
+              placeholder="Batas kuota peserta, misal: 16"
+              className="w-full px-3 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-xs font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary text-on-surface"
+            />
+            {errors.maxParticipants && <p className="text-xs text-red-600 font-medium mt-1.5">⚠️ {errors.maxParticipants}</p>}
+          </div>
+          {/* Description */}
+          <div className="sm:col-span-2">
+            <label htmlFor="description" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
+              Deskripsi Singkat
+            </label>
+            <textarea
+              name="description"
+              id="description"
+              rows={3}
+              placeholder="Deskripsi singkat mengenai perlombaan"
+              className="w-full px-3 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-xs font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary text-on-surface"
+            />
+            {errors.description && <p className="text-xs text-red-600 font-medium mt-1.5">⚠️ {errors.description}</p>}
+          </div>
+          {/* Rules */}
+          <div className="md:col-span-2">
+            <label htmlFor="rules" className="block text-xs font-bold uppercase tracking-wider text-secondary mb-2">
+              Aturan & Regulasi Lomba
+            </label>
+            <textarea
+              name="rules"
+              id="rules"
+              rows={3}
+              placeholder="1. Setiap perwakilan membawa alat sendiri\n2. Keputusan juri mutlak..."
+              className="w-full px-3 py-2.5 rounded-lg border border-[#e2e2e2] bg-surface-container-low text-xs font-semibold outline-none focus:bg-white focus:ring-1 focus:ring-primary text-on-surface"
+            />
+            {errors.rules && <p className="text-xs text-red-600 font-medium mt-1.5">⚠️ {errors.rules}</p>}
+          </div>
+          {/* Buttons */}
+          <div className="sm:col-span-2 flex justify-end gap-2 pt-4 border-t border-[#e2e2e2]">
+            <button
+              type="button"
+              onClick={() => setIsAddOpen(false)}
+              className="px-5 py-2.5 rounded-lg border border-[#e2e2e2] text-secondary hover:bg-surface-container font-bold text-sm transition-all"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={processing}
+              className="px-6 py-2.5 rounded-lg text-white bg-primary hover:opacity-90 font-bold text-sm transition-all disabled:opacity-55"
+            >
+              {processing ? 'Menyimpan...' : 'Simpan Lomba'}
+            </button>
+          </div>
         </div>
       )}
+    </Form>
+  </Modal>
+)}
 
       {/* Filter Bar */}
       <section className="w-full">

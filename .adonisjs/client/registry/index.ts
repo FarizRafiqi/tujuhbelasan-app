@@ -192,6 +192,12 @@ const routes = {
     tokens: [{"old":"/ai/inspiration","type":0,"val":"ai","end":""},{"old":"/ai/inspiration","type":0,"val":"inspiration","end":""}],
     types: placeholder as Registry['ai.store_inspiration']['types'],
   },
+  'settings.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/settings',
+    tokens: [{"old":"/settings","type":0,"val":"settings","end":""}],
+    types: placeholder as Registry['settings.index']['types'],
+  },
 } as const satisfies Record<string, AdonisEndpoint>
 
 export { routes }

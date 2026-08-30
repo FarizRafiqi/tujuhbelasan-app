@@ -9,7 +9,7 @@ export const controllers = {
   Budgets: () => import('#controllers/budgets_controller'),
   Committees: () => import('#controllers/committees_controller'),
   Competitions: () => import('#controllers/competitions_controller'),
-  NewAccount: () => import('#controllers/new_account_controller'),
   Proposals: () => import('#controllers/proposals_controller'),
+  Register: () => import('#controllers/register_controller'),
   Session: () => import('#controllers/session_controller'),
 }

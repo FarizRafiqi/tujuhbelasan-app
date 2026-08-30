@@ -3,6 +3,7 @@ import { toast, Toaster } from 'sonner'
 import { usePage } from '@inertiajs/react'
 import { type ReactElement, useEffect, useState } from 'react'
 import { Form, Link } from '@adonisjs/inertia/react'
+import { useSidebarTheme } from '../hooks/use_sidebar_theme'
 import {
   LayoutDashboard,
   Trophy,
@@ -23,6 +24,7 @@ import {
 export default function Layout({ children }: { children: ReactElement<Data.SharedProps> }) {
   const { url } = usePage()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { theme: sidebarTheme } = useSidebarTheme()
  
   useEffect(() => {
     toast.dismiss()
@@ -47,6 +49,7 @@ export default function Layout({ children }: { children: ReactElement<Data.Share
         { name: 'Keuangan', route: 'budget.index', icon: Wallet },
         { name: 'Proposal', route: 'proposal.index', icon: FileText },
         { name: 'AI', route: 'ai.index', icon: Sparkles },
+        { name: 'Pengaturan', route: 'settings.index', icon: Settings },
       ]
     : [
         { name: 'Halaman Utama', route: 'landing', icon: LayoutDashboard },
@@ -68,89 +71,133 @@ export default function Layout({ children }: { children: ReactElement<Data.Share
     if (url.startsWith('/budget')) return 'Keuangan'
     if (url.startsWith('/proposal')) return 'Proposal'
     if (url.startsWith('/ai')) return 'AI'
-    return 'Panitia Hub'
+    if (url.startsWith('/settings')) return 'Pengaturan'
+    return 'TujuhBelasan Hub'
   }
  
   // Sidebar component to reuse
-  const SidebarContent = () => (
-    <div className="flex flex-col h-full bg-surface text-on-surface border-r border-outline-variant shadow-sm py-6">
-      {/* Brand Header */}
-      <div className="px-6 mb-8 relative flex items-center gap-3">
-        <img src="/favicon.png" alt="Logo" className="w-8 h-8 object-contain rounded shadow-sm" />
-        <div>
-          <h1 className="font-serif font-extrabold text-lg text-primary leading-tight">Panitia Hub</h1>
-          <p className="text-[10px] text-secondary font-bold uppercase tracking-widest opacity-70">HUT RI 79</p>
+  const SidebarContent = () => {
+    const isRed = sidebarTheme === 'red'
+    return (
+      <div className={`flex flex-col h-full border-r shadow-sm py-6 transition-colors duration-300 ${
+        isRed 
+          ? 'bg-primary text-white border-primary-container' 
+          : 'bg-surface text-on-surface border-outline-variant'
+      }`}>
+        {/* Brand Header */}
+        <div className="px-6 mb-8 relative flex items-center gap-3">
+          <img src="/favicon.png" alt="Logo" className="w-8 h-8 object-contain rounded shadow-sm" />
+          <div>
+            <h1 className={`font-serif font-extrabold text-lg leading-tight transition-colors duration-300 ${
+              isRed ? 'text-white' : 'text-primary'
+            }`}>
+              TujuhBelasan Hub
+            </h1>
+            <p className={`text-[10px] font-bold uppercase tracking-widest opacity-90 transition-colors duration-300 ${
+              isRed ? 'text-white/80' : 'text-secondary'
+            }`}>
+              HUT RI 79
+            </p>
+          </div>
+        </div>
+   
+        {/* Nav Links */}
+        <nav className="flex-1 space-y-1">
+          {navLinks.map((link) => {
+            const active = isActive(link.route)
+            const Icon = link.icon
+            return (
+              <Link
+                key={link.name}
+                route={link.route as any}
+                className={`flex items-center px-4 py-3 mx-2 rounded-lg font-label-md transition-all active:scale-[0.98] text-sm ${
+                  active
+                    ? isRed
+                      ? 'bg-white text-primary font-bold shadow-md'
+                      : 'bg-primary-fixed text-on-primary-fixed-variant font-bold shadow-sm'
+                    : isRed
+                      ? 'text-white/80 hover:bg-white/10 hover:text-white transition-colors'
+                      : 'text-secondary hover:bg-surface-container-high transition-colors'
+                }`}
+              >
+                <Icon className="w-5 h-5 mr-3 shrink-0" />
+                {link.name}
+              </Link>
+            )
+          })}
+        </nav>
+   
+        {/* Profile Section */}
+        <div className={`px-4 mt-auto pt-6 border-t transition-colors duration-300 ${
+          isRed ? 'border-white/15' : 'border-outline-variant'
+        }`}>
+          {children.props.user ? (
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center overflow-hidden border font-bold text-sm shrink-0 transition-all ${
+                  isRed 
+                    ? 'bg-white/20 border-white/20 text-white' 
+                    : 'bg-surface-container-highest border-outline-variant text-on-surface'
+                }`}>
+                  {children.props.user.initials}
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <p className={`font-semibold text-sm truncate leading-tight transition-colors duration-300 ${
+                    isRed ? 'text-white' : 'text-on-surface'
+                  }`}>
+                    {children.props.user.fullName || children.props.user.email}
+                  </p>
+                  <p className={`text-[10px] uppercase tracking-widest font-bold transition-colors duration-300 ${
+                    isRed ? 'text-white/70' : 'text-secondary'
+                  }`}>
+                    Panitia
+                  </p>
+                </div>
+              </div>
+              <Form route="session.destroy">
+                <button
+                  type="submit"
+                  className={`p-2 rounded-lg transition-colors ${
+                    isRed 
+                      ? 'text-white/80 hover:bg-white/10 hover:text-white' 
+                      : 'text-secondary hover:text-primary hover:bg-surface-container'
+                  }`}
+                  title="Logout"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </Form>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Link
+                route="session.create"
+                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold border transition-all duration-200 ${
+                  isRed 
+                    ? 'text-white border-white/20 hover:bg-white/10' 
+                    : 'text-secondary border-outline-variant hover:bg-surface-container'
+                }`}
+              >
+                <LogIn className="w-4 h-4" />
+                Masuk
+              </Link>
+              <Link
+                route="new_account.create"
+                className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold shadow-sm transition-all duration-200 ${
+                  isRed 
+                    ? 'bg-white text-primary hover:bg-white/95' 
+                    : 'bg-primary text-on-primary hover:opacity-90'
+                }`}
+              >
+                <UserPlus className="w-4 h-4" />
+                Daftar Akun
+              </Link>
+            </div>
+          )}
         </div>
       </div>
- 
-      {/* Nav Links */}
-      <nav className="flex-1 space-y-1">
-        {navLinks.map((link) => {
-          const active = isActive(link.route)
-          const Icon = link.icon
-          return (
-            <Link
-              key={link.name}
-              route={link.route as any}
-              className={`flex items-center px-4 py-3 mx-2 rounded-lg font-label-md transition-transform active:scale-[0.98] text-sm ${
-                active
-                  ? 'bg-primary-fixed text-on-primary-fixed-variant font-bold shadow-sm'
-                  : 'text-secondary hover:bg-surface-container-high transition-colors'
-              }`}
-            >
-              <Icon className="w-5 h-5 mr-3 shrink-0" />
-              {link.name}
-            </Link>
-          )
-        })}
-      </nav>
- 
-      {/* Profile Section */}
-      <div className="px-4 mt-auto pt-6 border-t border-outline-variant">
-        {children.props.user ? (
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center overflow-hidden border border-outline-variant text-on-surface font-bold text-sm shrink-0">
-                {children.props.user.initials}
-              </div>
-              <div className="flex flex-col min-w-0">
-                <p className="font-semibold text-sm text-on-surface truncate leading-tight">
-                  {children.props.user.fullName || children.props.user.email}
-                </p>
-                <p className="text-[10px] text-secondary uppercase tracking-widest font-bold">Panitia</p>
-              </div>
-            </div>
-            <Form route="session.destroy">
-              <button
-                type="submit"
-                className="p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-container transition-colors"
-                title="Logout"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </Form>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <Link
-              route="session.create"
-              className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold text-secondary border border-outline-variant hover:bg-surface-container transition-all duration-200"
-            >
-              <LogIn className="w-4 h-4" />
-              Masuk
-            </Link>
-            <Link
-              route="new_account.create"
-              className="flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold text-on-primary bg-primary hover:opacity-90 shadow-sm transition-all duration-200"
-            >
-              <UserPlus className="w-4 h-4" />
-              Daftar Akun
-            </Link>
-          </div>
-        )}
-      </div>
-    </div>
-  )
+    )
+  }
  
   const isLandingOrAuth = url === '/' || url.startsWith('/login') || url.startsWith('/signup') || !children.props.user
  
@@ -163,7 +210,7 @@ export default function Layout({ children }: { children: ReactElement<Data.Share
             <Link route="landing" className="flex items-center gap-2.5">
               <img src="/favicon.png" alt="Logo" className="w-6 h-6 object-contain rounded shadow-sm" />
               <span className="font-serif italic font-extrabold text-xl tracking-wide text-primary">
-                TujuhbelasanHub
+                TujuhBelasanHub
               </span>
             </Link>
  
@@ -227,7 +274,7 @@ export default function Layout({ children }: { children: ReactElement<Data.Share
       <header className="lg:hidden sticky top-0 z-40 bg-surface border-b border-outline-variant px-4 py-3 flex items-center justify-between shadow-sm no-print">
         <Link route="home" className="flex items-center gap-2.5">
           <span className="font-serif font-extrabold text-lg tracking-tight text-primary">
-            Panitia Hub
+            TujuhBelasan Hub
           </span>
         </Link>
         <button
@@ -270,9 +317,9 @@ export default function Layout({ children }: { children: ReactElement<Data.Share
               <Bell className="w-5 h-5 text-secondary" />
               <span className="absolute top-2 right-2 w-1.5 h-1.5 bg-primary rounded-full"></span>
             </button>
-            <button className="p-2 hover:bg-surface-container rounded-full transition-colors">
-              <Settings className="w-5 h-5 text-secondary" />
-            </button>
+            <Link route="settings.index" className="p-2 hover:bg-surface-container rounded-full transition-colors text-secondary hover:text-primary">
+              <Settings className="w-5 h-5" />
+            </Link>
           </div>
         </header>
  

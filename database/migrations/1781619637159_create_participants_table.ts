@@ -16,7 +16,7 @@ export default class extends BaseSchema {
       table.string('name').notNullable()
       table.string('phone').notNullable()
       table.string('address').nullable()
-      table.boolean('is_approved').notNullable().defaultTo(true)
+      table.string('gang_name').nullable()
 
       table.timestamp('created_at').notNullable()
       table.timestamp('updated_at').nullable()
